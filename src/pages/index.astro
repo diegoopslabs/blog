@@ -11,6 +11,8 @@ const rest = allPosts.slice(1, 5);
 
 const deskItems = await getDeskItems();
 
+const PANEL_PAGE_SIZE = 4;
+
 const tabs = [
   { id: 'reading', label: 'Reading', kicker: 'books', panelTitle: 'On the nightstand', panelNote: 'what i read before going to sleep' },
   { id: 'learning', label: 'Learning', kicker: 'courses', panelTitle: 'Currently learning', panelNote: 'sharpening the toolset' },
@@ -100,19 +102,27 @@ const tabs = [
 
 			{tabs.map((tab, i) => {
 				const items = deskItems.filter((item) => item.category === tab.label);
+				const totalPages = Math.max(1, Math.ceil(items.length / PANEL_PAGE_SIZE));
 				return (
 					<div class={`desk-panel${i === 0 ? ' active' : ''}`} data-panel={tab.id} role="tabpanel">
 						<h3 class="panel-title">{tab.panelTitle}</h3>
 						<p class="panel-note">{tab.panelNote}</p>
 						<div class="panel-items">
-							{items.map((it) => (
-								<div class="panel-item">
+							{items.map((it, idx) => (
+								<div class="panel-item" data-page={Math.floor(idx / PANEL_PAGE_SIZE)}>
 									<div class="item-name">{it.name}</div>
 									<div class="item-by">{it.by}</div>
 									<div class="item-meta">{it.meta}</div>
 								</div>
 							))}
 						</div>
+						{totalPages > 1 && (
+							<div class="panel-pagination" data-pagination>
+								<button type="button" class="page-btn" data-page-action="prev" aria-label="Previous items">&larr;</button>
+								<span class="page-indicator"><span data-page-current>1</span>&nbsp;/&nbsp;<span data-page-total>{totalPages}</span></span>
+								<button type="button" class="page-btn" data-page-action="next" aria-label="Next items">&rarr;</button>
+							</div>
+						)}
 					</div>
 				);
 			})}
@@ -158,5 +168,41 @@ const tabs = [
 			});
 			panels.forEach((p) => p.classList.toggle('active', p.dataset.panel === target));
 		});
+	});
+
+	panels.forEach((panel) => {
+		const items = Array.from(panel.querySelectorAll<HTMLDivElement>('.panel-item'));
+		const pagination = panel.querySelector<HTMLDivElement>('[data-pagination]');
+		if (!pagination || items.length === 0) return;
+
+		const totalPages = Math.max(...items.map((item) => Number(item.dataset.page))) + 1;
+		const currentEl = pagination.querySelector<HTMLSpanElement>('[data-page-current]');
+		const prevBtn = pagination.querySelector<HTMLButtonElement>('[data-page-action="prev"]');
+		const nextBtn = pagination.querySelector<HTMLButtonElement>('[data-page-action="next"]');
+		let current = 0;
+
+		const render = () => {
+			items.forEach((item) => {
+				item.hidden = Number(item.dataset.page) !== current;
+			});
+			if (currentEl) currentEl.textContent = String(current + 1);
+			if (prevBtn) prevBtn.disabled = current === 0;
+			if (nextBtn) nextBtn.disabled = current === totalPages - 1;
+		};
+
+		prevBtn?.addEventListener('click', () => {
+			if (current > 0) {
+				current -= 1;
+				render();
+			}
+		});
+		nextBtn?.addEventListener('click', () => {
+			if (current < totalPages - 1) {
+				current += 1;
+				render();
+			}
+		});
+
+		render();
 	});
 </script>
