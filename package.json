@@ -15,6 +15,7 @@
     "@notionhq/client": "^5.22.0",
     "astro": "^7.0.0",
     "marked": "^18.0.5",
+    "mermaid": "^13.0.0",
     "notion-to-md": "^3.1.9"
   },
   "devDependencies": {
